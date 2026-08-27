@@ -347,7 +347,16 @@ describe('source-control Create PR intent flow helpers', () => {
         success: true,
         fields: { ...current, title: 'Generated title', body: '   ' }
       })
-    ).toEqual({ ok: false, error: null })
+    ).toEqual({
+      ok: true,
+      fields: {
+        base: 'main',
+        title: 'Generated title',
+        body: '   ',
+        draft: false
+      }
+    })
+
     expect(
       resolveCreatePrIntentGeneratedReviewFields(current, {
         success: true,
