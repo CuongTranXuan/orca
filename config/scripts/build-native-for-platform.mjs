@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process'
+import { getPackageManagerInvocation } from './package-manager-invocation.mjs'
 
 if (process.platform === 'win32') {
   runNodeScript('config/scripts/build-windows-cli-launcher.mjs')
@@ -18,13 +19,11 @@ runPnpmScript('build:notification-status-macos')
 process.exit(0)
 
 function runPnpmScript(scriptName) {
-  const npmExecPath = process.env.npm_execpath
-  const command = npmExecPath
-    ? process.execPath
-    : process.platform === 'win32'
-      ? 'pnpm.cmd'
-      : 'pnpm'
-  const args = npmExecPath ? [npmExecPath, 'run', scriptName] : ['run', scriptName]
+  const { command, args } = getPackageManagerInvocation({
+    npmExecPath: process.env.npm_execpath,
+    platform: process.platform,
+    scriptName,
+  })
   const result = spawnSync(command, args, { stdio: 'inherit' })
 
   if (result.signal) {
