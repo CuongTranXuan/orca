@@ -4948,12 +4948,26 @@ describe('OrcaRuntimeService', () => {
 
   it('still resolves the full worktree id selector', async () => {
     const runtime = new OrcaRuntimeService(store)
-
     await expect(runtime.showManagedWorktree(`id:${TEST_WORKTREE_ID}`)).resolves.toMatchObject({
       id: TEST_WORKTREE_ID
     })
   })
-
+  it('resolves a POSIX WSL path against a stored UNC worktree path', async () => {
+    const wslPath = '\\\\wsl.localhost\\Ubuntu\\home\\me\\repo\\probe'
+    vi.mocked(listWorktrees).mockResolvedValue([
+      {
+        path: wslPath,
+        head: 'abc',
+        branch: 'probe',
+        isBare: false,
+        isMainWorktree: false
+      }
+    ])
+    const runtime = new OrcaRuntimeService(store)
+    await expect(runtime.showManagedWorktree('path:/home/me/repo/probe')).resolves.toMatchObject({
+      path: wslPath
+    })
+  })
   it('still throws selector_not_found for an unknown id selector', async () => {
     const runtime = new OrcaRuntimeService(store)
 

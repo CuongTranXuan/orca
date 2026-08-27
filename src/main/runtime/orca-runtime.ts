@@ -618,7 +618,7 @@ import {
 } from '../../shared/cross-platform-path'
 import { findRuntimeWorkspaceFileOwner } from '../../shared/runtime-workspace-file-owner'
 import { resolveTerminalStartupCwd } from '../../shared/terminal-startup-cwd'
-import { isWslUncPath, parseWslUncPath } from '../../shared/wsl-paths'
+import { isWslUncPath, parseWslUncPath, toWindowsWslPath } from '../../shared/wsl-paths'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey,
@@ -41417,7 +41417,30 @@ function branchSelectorMatches(branch: string, selector: string): boolean {
 }
 
 function runtimePathsEqual(left: string, right: string): boolean {
-  return normalizeRuntimePathForComparison(left) === normalizeRuntimePathForComparison(right)
+  const leftNormalized = normalizeRuntimePathForComparison(left)
+  const rightNormalized = normalizeRuntimePathForComparison(right)
+  if (leftNormalized === rightNormalized) {
+    return true
+  }
+
+  // Why: a Windows desktop exposes WSL worktrees through UNC paths while a
+  // shell inside the same worktree naturally emits the distro's POSIX path.
+  // Compare the POSIX spelling against the UNC spelling using the distro from
+  // whichever side is registered, without changing the stored path or making
+  // ordinary POSIX roots cross-match unrelated hosts.
+  const leftWsl = parseWslUncPath(left)
+  const rightWsl = parseWslUncPath(right)
+  if (leftWsl && right.startsWith('/') && !isWindowsAbsolutePathLike(right)) {
+    return (
+      normalizeRuntimePathForComparison(toWindowsWslPath(right, leftWsl.distro)) === leftNormalized
+    )
+  }
+  if (rightWsl && left.startsWith('/') && !isWindowsAbsolutePathLike(left)) {
+    return (
+      normalizeRuntimePathForComparison(toWindowsWslPath(left, rightWsl.distro)) === rightNormalized
+    )
+  }
+  return false
 }
 
 /**
