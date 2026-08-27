@@ -52,6 +52,18 @@ describe('orchestration RPC methods', () => {
       expect(result.task.status).toBe('pending')
     })
 
+    it('accepts a quote-stripped PowerShell dependency array', async () => {
+      setup()
+      const t1 = db.createTask({ spec: 'first' })
+
+      const result = (await call('orchestration.taskCreate', {
+        spec: 'second',
+        deps: `[${t1.id}]`
+      })) as { task: { status: string } }
+
+      expect(result.task.status).toBe('pending')
+    })
+
     it('records the caller pane, process, and Run generation when creating a task', async () => {
       setup()
       vi.spyOn(runtime, 'getTerminalPaneKey').mockImplementation((handle) =>
@@ -81,7 +93,7 @@ describe('orchestration RPC methods', () => {
         call('orchestration.taskCreate', { spec: 'bad', deps: 'not-json' })
       ).rejects.toThrow('Invalid --deps')
       await expect(
-        call('orchestration.taskCreate', { spec: 'bad', deps: '[task_example]' })
+        call('orchestration.taskCreate', { spec: 'bad', deps: '[task_example' })
       ).rejects.toThrow('Invalid --deps')
     })
   })

@@ -52,6 +52,27 @@ const TASK_STATUSES: TaskStatus[] = [
   'blocked'
 ]
 
+export function parseOrchestrationTaskDependencies(raw: string): string[] {
+  const value = raw.trim()
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (Array.isArray(parsed) && parsed.every((dependency) => typeof dependency === 'string')) {
+      return parsed
+    }
+  } catch {
+    // Windows PowerShell 5.1 can strip quotes from an array passed to a native executable.
+  }
+
+  const unquotedArray = value.match(
+    /^\[\s*(task_[A-Za-z0-9_-]+(?:\s*,\s*task_[A-Za-z0-9_-]+)*)\s*\]$/
+  )
+  if (unquotedArray) {
+    return unquotedArray[1].split(',').map((dependency) => dependency.trim())
+  }
+
+  throw new Error('Invalid --deps: must be a JSON array of task IDs')
+}
+
 async function routeAllMailboxPages(
   routePage: () => { routedCount: number; hasMore: boolean },
   signal?: AbortSignal
@@ -1480,15 +1501,7 @@ export const ORCHESTRATION_METHODS: RpcMethod[] = [
       const db = runtime.getOrchestrationDb()
       let deps: string[] | undefined
       if (params.deps) {
-        try {
-          const parsed = JSON.parse(params.deps)
-          if (!Array.isArray(parsed) || !parsed.every((d) => typeof d === 'string')) {
-            throw new Error('not an array of strings')
-          }
-          deps = parsed
-        } catch {
-          throw new Error('Invalid --deps: must be a JSON array of task IDs')
-        }
+        deps = parseOrchestrationTaskDependencies(params.deps)
       }
       const run = resolveRunScope(runtime, {
         runId: params.run,
