@@ -228,12 +228,20 @@ describe('searchBaseRefs (widened glob)', () => {
 
   it('still reports a remote conflict for a different tracking ref with the same branch name', async () => {
     const sha = getHeadSha(tmpDir)
+    git(tmpDir, ['remote', 'add', 'upstream', 'https://example.invalid/upstream.git'])
     createRemoteRef(tmpDir, 'origin/feature/something', sha)
     createRemoteRef(tmpDir, 'upstream/feature/something', sha)
 
     expect(
       await getBranchConflictKind(tmpDir, 'feature/something', 'origin/feature/something')
     ).toBe('remote')
+  })
+
+  it('ignores unregistered remote-tracking refs', async () => {
+    const sha = getHeadSha(tmpDir)
+    createRemoteRef(tmpDir, 'mimic-fork/feature/something', sha)
+
+    expect(await getBranchConflictKind(tmpDir, 'feature/something')).toBeNull()
   })
 
   it('reports remote conflicts when the remote name contains a slash', async () => {

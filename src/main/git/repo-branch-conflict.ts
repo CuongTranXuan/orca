@@ -39,6 +39,10 @@ export async function getBranchConflictKind(
         return false
       }
       const shortRef = trimmed.replace(/^refs\/remotes\//, '')
+      const hasConfiguredRemote = remoteNames.some((remote) => shortRef.startsWith(`${remote}/`))
+      if (!hasConfiguredRemote) {
+        return false
+      }
       return resolveLocalBranchName(trimmed, shortRef, remoteNames) === branchName
     })
 
